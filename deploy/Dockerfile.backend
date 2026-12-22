@@ -13,7 +13,7 @@ COPY backend/ /app/backend/
 COPY demo-repositories/ /app/demo-repositories/
 
 # run as non-root; the worker executes untrusted candidate code in subprocesses
-RUN useradd -m evolve
+RUN useradd -m evolve && mkdir -p /app/backend/data && chown -R evolve:evolve /app/backend/data
 USER evolve
 
 ENV PYTHONPATH=/app

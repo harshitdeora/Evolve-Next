@@ -85,3 +85,9 @@ docs/                  architecture, plan, decisions, hackathon submission notes
 ## License
 
 MIT — see [LICENSE](LICENSE).
+
+## Local execution status
+
+On Windows, start Docker Desktop and run `./scripts/start-local.ps1`, then open http://localhost:3002. The bundled `demo:dataforge` workflow is available. Repository metadata can be inspected, but execution of external repositories is disabled until the worker has a separate sandbox. The worker can import workload files and run tests, and subprocess resource limits do not isolate filesystem or network access. Do not expose the local services to a network.
+
+The current project uses its Python process supervisor. Future AGI Omega is not wired into this version. GitHub credentials are optional for metadata and are read from the backend environment. Never commit credentials. Six-hour execution, recovery, and universal repository capabilities have not been verified in this checkout.

@@ -64,3 +64,7 @@
 - All engine state in `backend/data/evolve.db`; workspaces under `backend/data/workspaces`.
 - After changing backend code, restart the API process; the worker imports at spawn time.
 - Frontend contract for pages: `docs/FRONTEND_CONTRACT.md`.
+
+## Local verification follow-up
+
+The new checkout was tested on Windows with a Linux Docker backend. A bundled dataforge run completed in 21 seconds with five reported verified candidates. It ran five despite the requested four-candidate limit, which has since been fixed. The report incorrectly implied that property and formal checks applied to the selected candidate. The wording now refers to recorded evidence. The original subprocess design does not isolate external repositories. The API now blocks their execution until proper worker isolation is implemented. GitHub URL validation and archive bounds were added, and the snapshot resolves a commit before download. Omega remains unintegrated. Private repository analysis and the candidate-limit fix have unit-level or code checks only, not a complete private-repository run.

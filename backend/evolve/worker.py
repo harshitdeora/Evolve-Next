@@ -420,6 +420,8 @@ class Worker:
 
     def _generate_variant(self, target, island_key, gen, bandit_stats, wl_calls,
                           rotate_by: int = 0) -> dict | None:
+        if self.counters.get("variants", 0) >= int(self.config.get("max_candidates", 60)):
+            return None
         name = target["name"]
         matching = target["safe_strategies"] + target["risky_strategies"]
         if rotate_by and len(matching) > 1:
@@ -497,6 +499,8 @@ class Worker:
             by_target.setdefault(v["target"], []).append(v)
         offspring = []
         for target in targets:
+            if self.counters.get("variants", 0) >= int(self.config.get("max_candidates", 60)):
+                break
             name = target["name"]
             parents = by_target.get(name, [])
             if len(parents) < 2:

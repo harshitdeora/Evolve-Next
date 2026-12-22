@@ -271,7 +271,7 @@ function bannerFor(outcome: string | null): {
         icon: <CheckCircle2 size={28} strokeWidth={1.8} className="shrink-0 text-evolution" />,
         title: "IMPROVEMENT VERIFIED",
         titleCls: "text-evolution",
-        sub: "The selected variant survived differential testing, property checks, the repository regression suite and formal verification against the baseline.",
+        sub: "The run recorded a selected candidate and measured improvement. Review the evidence below for the checks actually performed and any unsupported formal results.",
       };
     case "no_valid_improvement":
       return {

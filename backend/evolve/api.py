@@ -30,7 +30,8 @@ from .reporting import collect_run_metrics
 app = FastAPI(title="EVOLVE API", version="1.0.0",
               description="Autonomous Software Evolution Engine")
 app.add_middleware(
-    CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"],
+    CORSMiddleware, allow_origins=["http://localhost:3002", "http://127.0.0.1:3002"],
+    allow_methods=["GET", "POST"], allow_headers=["Content-Type"],
 )
 
 _start_time = time.time()
@@ -69,6 +70,10 @@ def create_run(req: CreateRunRequest) -> dict:
     analysis = repo_analysis.analyze(req.repo_url)
     if not analysis.get("ok"):
         raise HTTPException(status_code=400, detail=analysis.get("error"))
+    if analysis.get("source") != "demo":
+        raise HTTPException(status_code=501, detail={
+            "code": "isolation_unavailable",
+            "message": "Repository execution is unavailable until isolated workers are configured. Repository analysis remains available."})
     if analysis["access"] == "private-unsupported":
         raise HTTPException(status_code=403, detail={
             "code": "private_repo",
