@@ -19,6 +19,10 @@ jobs:
         run: |
           cd demo-repositories/dataforge
           python3 -m pytest tests/ -q
+      - name: Repository validation and event polling
+        run: |
+          python3 -m unittest discover -s scripts -p test_repository_inputs.py
+          python3 -m unittest discover -s scripts -p test_event_polling.py
       - name: Engine smoke test (real evolution run)
         run: python3 scripts/smoke_engine.py
 
@@ -29,9 +33,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install --no-audit --no-fund
+      - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npx tsc --noEmit
       - run: npx next build
+      - name: Restricted lab tests
+        run: |
+          npm ci --ignore-scripts --prefix trusted-engine/apps/orchestrator
+          npm test --prefix trusted-engine/apps/orchestrator
 
   sonarcloud:
     runs-on: ubuntu-latest
@@ -48,11 +56,12 @@ jobs:
       - name: Generate coverage
         run: |
           cd demo-repositories/dataforge
-          python3 -m pytest tests/ -q || true
-      - uses: SonarSource/sonarcloud-github-action@master
+          python3 -m pytest tests/ -q --cov=dataforge --cov-report=xml:coverage.xml
+      - uses: SonarSource/sonarqube-scan-action@c7ee0f9df90b7aa20e8dcf9695dcfe2e7da5b4f2 # v7.2.1
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         with:
           args: >
             -Dsonar.organization=harshitdeora
-            -Dsonar.projectKey=harshitdeora_Evolve
+            -Dsonar.projectKey=harshitdeora_Evolve-Next
+            -Dsonar.qualitygate.wait=true

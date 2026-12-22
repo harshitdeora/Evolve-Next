@@ -12,6 +12,7 @@
     "worker": "python3 -m backend.evolve.worker"
   },
   "dependencies": {
+    "@future-agi/omega-core": "1.5.0",
     "@xyflow/react": "^12.3.0",
     "lucide-react": "^0.545.0",
     "next": "^16.0.0",

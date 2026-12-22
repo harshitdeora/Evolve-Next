@@ -35,10 +35,14 @@ def _python() -> str:
 
 
 def spawn_worker(run_id: str) -> int:
-    env = os.environ.copy()
-    env["PYTHONPATH"] = str(PROJECT_ROOT) + os.pathsep + env.get("PYTHONPATH", "")
+    node = shutil.which("node")
+    if not node:
+        raise RuntimeError("Node.js is required for the Omega workflow")
+    env = {k: os.environ[k] for k in ("PATH", "HOME", "LANG", "LC_ALL", "SYSTEMROOT") if k in os.environ}
+    env["PYTHONPATH"] = str(PROJECT_ROOT)
+    env["EVOLVE_PYTHON"] = _python()
     proc = subprocess.Popen(
-        [_python(), "-m", "backend.evolve.worker", "--run-id", run_id],
+        [node, str(PROJECT_ROOT / "scripts" / "omega-worker.mjs"), run_id],
         cwd=str(PROJECT_ROOT), env=env,
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         start_new_session=True,
@@ -74,8 +78,7 @@ def stop_run(run_id: str, graceful: bool = True) -> bool:
                 os.kill(pid, signal.SIGTERM)
             except (ProcessLookupError, PermissionError):
                 pass
-    else:
-        proc.terminate()
+    # The worker observes "stopping" between stages and can save its evidence.
     # give the worker a moment to finalise; the status flag makes it stop
     # between phases and finalise its evidence
     for _ in range(30):
@@ -85,7 +88,9 @@ def stop_run(run_id: str, graceful: bool = True) -> bool:
         time.sleep(0.3)
     run = db.get_run(run_id)
     if run and run["status"] in ("running", "stopping"):
-        if pid:
+        if proc and proc.poll() is None and os.name == "posix":
+            os.killpg(proc.pid, signal.SIGKILL)
+        elif pid:
             try:
                 os.kill(pid, signal.SIGKILL)
             except (ProcessLookupError, PermissionError):
@@ -105,17 +110,16 @@ def crash_test(run_id: str) -> bool:
         return False
     pid = run["worker_pid"]
     killed = False
-    if pid:
+    proc = _procs.get(run_id)
+    if proc and proc.poll() is None and os.name == "posix":
+        os.killpg(proc.pid, signal.SIGKILL)
+        killed = True
+    elif pid:
         try:
             os.kill(pid, signal.SIGKILL)
             killed = True
         except (ProcessLookupError, PermissionError):
             killed = False
-    proc = _procs.get(run_id)
-    if proc and proc.poll() is None:
-        proc.kill()
-        killed = True
-    _procs.pop(run_id, None)
     db.emit_event(run_id, "System", "crash_simulated", {
         "message": f"worker process {pid} received SIGKILL — watchdog will recover "
                    f"from the last durable checkpoint",
@@ -179,6 +183,13 @@ def watchdog_loop(stop_flag: threading.Event) -> None:
                     stale = age > STALE_HEARTBEAT_S
                 dead = not _worker_alive(run["id"], pid)
                 if dead or stale:
+                    old = _procs.pop(run["id"], None)
+                    if old and old.poll() is None:
+                        if os.name == "posix":
+                            os.killpg(old.pid, signal.SIGKILL)
+                        else:
+                            old.kill()
+                        old.wait(timeout=5)
                     db.update_run(run_id := run["id"], status="recovering")
                     db.emit_event(run["id"], "System", "worker_recovering", {
                         "message": f"worker pid {pid} "

@@ -11,7 +11,7 @@ export interface RepoAnalysis {
   latest_commit?: { sha: string | null; message: string; date: string | null };
   capabilities?: { python?: boolean; pytest?: boolean; workload?: boolean };
   source: "demo" | "github";
-  access: "demo" | "public" | "private-unsupported";
+  access: "demo" | "public" | "private" | "private-unsupported";
   demo_key?: string | null;
   error?: { code: string; message: string };
 }

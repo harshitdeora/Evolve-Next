@@ -294,9 +294,8 @@ def build_report(run_id: str, run: dict, config: dict, stopped_early: bool
     ap("- SonarQube Cloud (Vortex unavailable; free plan) is integrated via "
        "supported APIs/CI only — inside this local run a local static proxy was "
        "used and no quality-gate status is claimed.")
-    ap("- Tirion / Future AGI Omega adapters report their real availability in "
-       "Settings; without configured credentials the deterministic AST "
-       "transform library performs candidate generation.")
+    ap("- The worker is launched through an Omega tool workflow. This workflow "
+       "uses deterministic transformations and does not invoke a language model.")
     ap("- Candidate execution used the in-host subprocess sandbox (CPU/memory/"
        "process limits); the production design containers this layer with Docker "
        "(see deploy/).")

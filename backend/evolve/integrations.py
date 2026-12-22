@@ -58,21 +58,25 @@ def tirion_status() -> dict:
 
 
 def omega_status() -> dict:
-    ok, detail = _probe_import("omega")
+    node = shutil.which("node")
+    try:
+        probe = subprocess.run([node, "--input-type=module", "-e",
+                                "import('@future-agi/omega-core').then(() => process.exit(0))"],
+                               cwd=PROJECT_ROOT, timeout=30, capture_output=True) if node else None
+        ok = bool(probe and probe.returncode == 0 and (PROJECT_ROOT / 'scripts/omega-worker.mjs').is_file())
+    except (OSError, subprocess.TimeoutExpired):
+        ok = False
     return {"name": "Future AGI Omega", "role": "Runtime agent orchestration",
             "status": "ok" if ok else "not_configured",
-            "detail": (detail if ok else
-                       "Package 'omega' not installed/available in this environment. "
-                       "EVOLVE's own orchestrator coordinates the 13 logical agents "
-                       "as durable processes; wiring the Omega SDK requires the "
-                       "package and model-provider credentials. See ARCHITECTURE.md."),
-            "required_for": "framework-level workflow orchestration (optional here)"}
+            "detail": ("Omega SDK and worker workflow are available; each run invokes the worker through an Omega tool step. No language model is invoked by this workflow."
+                       if ok else "Omega SDK or Node.js is unavailable; runs cannot start."),
+            "required_for": "evolution workflow orchestration"}
 
 
 def sonar_status() -> dict:
     token = os.environ.get("SONAR_TOKEN") or os.environ.get("EVOLVE_SONAR_TOKEN")
     org = os.environ.get("SONAR_ORG", "harshitdeora")
-    key = os.environ.get("SONAR_PROJECT_KEY", "harshitdeora_Evolve")
+    key = os.environ.get("SONAR_PROJECT_KEY", "harshitdeora_Evolve-Next")
     if not token:
         return {"name": "SonarQube Cloud", "role": "Code quality analysis + quality gate",
                 "status": "not_configured",

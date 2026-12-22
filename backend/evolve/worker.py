@@ -25,6 +25,7 @@ import os
 import shutil
 import subprocess
 import sys
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
@@ -58,6 +59,7 @@ from backend.evolve.workloads import prepare_candidate_module, scaling_slope, si
 
 CHECK_EVERY_S = 1.0
 HEARTBEAT_EVERY_S = 3.0
+SUPERVISOR_PID = int(os.environ.get("EVOLVE_SUPERVISOR_PID", os.getpid()))
 
 
 def now() -> str:
@@ -90,7 +92,7 @@ class Worker:
         t = time.monotonic()
         if t - self.last_heartbeat >= HEARTBEAT_EVERY_S or run_fields:
             db.update_run(self.run_id, heartbeat_at=now(),
-                          worker_pid=os.getpid(), **run_fields)
+                          worker_pid=SUPERVISOR_PID, **run_fields)
             self.last_heartbeat = t
 
     def bump(self, key: str, delta: int = 1) -> int:
@@ -180,7 +182,7 @@ class Worker:
 
     def run(self) -> None:
         run = db.get_run(self.run_id)
-        db.update_run(self.run_id, status="running", worker_pid=os.getpid(),
+        db.update_run(self.run_id, status="running", worker_pid=SUPERVISOR_PID,
                       heartbeat_at=now())
         started_at = run.get("started_at") or now()
         db.update_run(self.run_id, started_at=started_at)
@@ -189,6 +191,7 @@ class Worker:
         self.started_monotonic = time.monotonic() - (time.time() - started_epoch)
 
         self.emit("System", "worker_started", {"pid": os.getpid(),
+                                               "omega_workflow": os.environ.get("EVOLVE_OMEGA_WORKFLOW") == "1",
                                                "workspace": str(self.workspace)})
         self.ensure_pristine()
         write_harness(self.workspace)
@@ -1021,7 +1024,23 @@ def main() -> None:
     parser.add_argument("--run-id", required=True)
     args = parser.parse_args()
     db.init_db()
-    Worker(args.run_id).run()
+    finished = threading.Event()
+    def heartbeat_loop():
+        while not finished.wait(5):
+            try:
+                run = db.get_run(args.run_id)
+                if not run or run["status"] not in ("running", "paused", "stopping"):
+                    return
+                db.update_run(args.run_id, heartbeat_at=now(), worker_pid=SUPERVISOR_PID)
+            except Exception:
+                continue
+    thread = threading.Thread(target=heartbeat_loop, daemon=True)
+    thread.start()
+    try:
+        Worker(args.run_id).run()
+    finally:
+        finished.set()
+        thread.join(timeout=2)
 
 
 if __name__ == "__main__":

@@ -50,14 +50,19 @@ export default function ConnectPage() {
     void analyze(DEMO_KEY);
   };
 
-  const canContinue = analysis != null && analysis.access !== "private-unsupported";
+  const canContinue = analysis?.source === "demo";
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <PageHeader
         title="Connect repository"
-        subtitle="Point EVOLVE at a GitHub repository or the bundled demo repo. The engine analyses it, discovers transformable hot functions and prepares an isolated immutable snapshot before anything runs."
+        subtitle="Inspect GitHub repository metadata or run the bundled demo. GitHub repository execution is being isolated and is currently unavailable."
       />
+      <div className="rounded-xl border border-verification/40 bg-lab-2 px-5 py-4 text-sm text-slate-200">
+        To optimize a supported file from a public GitHub repository, open the restricted repository lab.
+        {' '}<a className="text-evolution underline" href="http://localhost:3003">Open repository lab</a>.
+        Start it with the local launcher first.
+      </div>
 
       {/* input card */}
       <Card>
@@ -196,7 +201,7 @@ export default function ConnectPage() {
           </Card>
 
           {/* capabilities */}
-          <Card>
+          {analysis.source === "demo" && <Card>
             <CardTitle right={<span className="text-[11px] text-muted">detected capabilities</span>}>
               Capabilities
             </CardTitle>
@@ -209,7 +214,7 @@ export default function ConnectPage() {
               python = the snapshot is a Python package EVOLVE can execute · pytest = a test suite
               exists for regression gating · workload = benchmark harness can scale input sizes.
             </p>
-          </Card>
+          </Card>}
 
           {/* ready panel */}
           {canContinue ? (
@@ -239,9 +244,7 @@ export default function ConnectPage() {
               <div className="flex items-center gap-2.5">
                 <Lock size={16} className="shrink-0 text-immune" />
                 <div className="text-[12.5px] leading-relaxed text-slate-300">
-                  <span className="font-semibold text-immune">Private repository.</span> EVOLVE cannot
-                  snapshot or execute against it without a GITHUB_TOKEN configured on the server, and
-                  write access is never requested from the browser.
+                  <span className="font-semibold text-immune">Repository execution unavailable.</span> Metadata is available for inspection. The engine currently runs only the bundled demo while isolated execution is being implemented.
                 </div>
               </div>
             </div>
@@ -276,6 +279,7 @@ export default function ConnectPage() {
 }
 
 function AccessBadge({ access }: { access: RepoAnalysis["access"] }) {
+  if (access === "private") return <Badge color="blue"><Lock size={11} /> access: private</Badge>;
   if (access === "demo") return <Badge color="green"><CheckCircle2 size={11} /> access: demo</Badge>;
   if (access === "public") return <Badge color="blue">access: public</Badge>;
   return <Badge color="red"><Lock size={11} /> access: private-unsupported</Badge>;

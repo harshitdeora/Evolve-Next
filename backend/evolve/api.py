@@ -193,6 +193,12 @@ def control_run(run_id: str, req: RunControlRequest) -> dict:
 async def stream_events(run_id: str, after: int = 0, format: str = "sse"):
     if db.get_run(run_id) is None:
         raise HTTPException(status_code=404, detail="run not found")
+    if format == "json":
+        events = db.events_after(run_id, after, limit=200)
+        lines = [json.dumps({"id": e["id"], "ts": e["ts"], "agent": e["agent"],
+                             "type": e["etype"], "payload": db.uj(e["payload_json"], {})},
+                            default=str) for e in events]
+        return PlainTextResponse("\n".join(lines), media_type="application/x-ndjson")
 
     async def gen():
         last = after
@@ -223,8 +229,6 @@ async def stream_events(run_id: str, after: int = 0, format: str = "sse"):
                     yield ": keepalive\n\n"
                 await asyncio.sleep(0.5)
 
-    if format == "json":
-        return StreamingResponse(gen(), media_type="application/x-ndjson")
     return StreamingResponse(gen(), media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache",
                                       "X-Accel-Buffering": "no"})

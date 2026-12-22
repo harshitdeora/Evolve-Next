@@ -1,5 +1,13 @@
 # PROGRESS — development continuity log
 
+## Omega and restricted repository lab (2026-12-22)
+
+- Added an Omega SDK tool workflow which launches the existing Python worker without requiring model credentials. This is deterministic orchestration, not a team of model-driven agents. The worker's own SQLite checkpoints remain the recovery authority. Omega warns that unfinished tool calls may be replayed.
+- The bundled demo was run through the browser on the new local launcher. Run `run_d2f860f68c4c` completed with four candidates. The event log records an Omega-launched worker. In a separate test, killing the supervisor was followed by watchdog recovery from checkpoint 3 and completion. An earlier attempt needed manual recovery because the watchdog lost its child process handle. That bug was fixed before the successful repeat.
+- Imported the earlier restricted repository lab. A browser run against `sindresorhus/slugify` completed after a missing Python import was fixed. The selected JS spacing patch went from 9,037 to 8,843 bytes, and the downloaded patch applied to the pinned file. This is not an application runtime benchmark. The source compactor, fixed Python templates and lossless gzip each have limited input contracts. The broad demo worker still cannot safely execute arbitrary repositories.
+- Corrected the event polling endpoint to return available NDJSON immediately. The local launcher starts both sites. The repository worker was killed and automatically restarted, retaining the run history. The main and lab frontend builds, 22 lab orchestrator tests, repository-input tests and event polling tests passed locally.
+- The new SonarCloud project `harshitdeora_Evolve-Next` and its token are unconfigured. The workflow now references that project and requires its quality gate rather than scanning the previous Evolve project. Tirion use, private-repository access, a six-hour unattended run, exhaustive UI tests and hackathon eligibility remain unverified. The local system is single-user and not a hosted service.
+
 ## Status: core engine + complete frontend implemented and tested in-sandbox
 
 ### Completed functionality (verified by execution, not just source existence)

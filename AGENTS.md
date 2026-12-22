@@ -35,15 +35,12 @@ orchestration) that report their real availability instead of being faked.
 
 ## External tool adapters (honest status, not simulation)
 
-- **Tirion** (primary coding agent): `integrations.tirion_status`. When
-  `EVOLVE_TIRION_URL`/`EVOLVE_TIRION_CMD` is configured, the Mutator may request
-  LLM-generated mutations through it; otherwise the deterministic library is used and
-  the UI says so.
-- **Future AGI Omega** (runtime orchestration): `integrations.omega_status`. The
-  package is probed at runtime; without it, EVOLVE's own orchestrator provides durable
-  process supervision, typed hand-offs and persistence. Wiring the real SDK requires
-  the package + model-provider credentials.
-- **SonarQube Cloud** (org `harshitdeora`, project `harshitdeora_Evolve`, Vortex
+- **Tirion**: `integrations.tirion_status` reports configuration. The current
+  worker uses deterministic mutations and does not invoke Tirion.
+- **Future AGI Omega** (runtime orchestration): `scripts/omega-worker.mjs` invokes
+  the Python worker through an Omega tool workflow. The worker persists checkpoints.
+  This deterministic workflow does not call a language model.
+- **SonarQube Cloud** (org `harshitdeora`, project `harshitdeora_Evolve-Next`, Vortex
   unavailable): integrated via supported APIs/GitHub Actions (see
   `.github/workflows/sonar.yml`); the local run applies a local static proxy and never
   displays a quality-gate pass that was not actually evaluated.
