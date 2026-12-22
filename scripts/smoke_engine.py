@@ -1,11 +1,15 @@
 """End-to-end engine smoke test: create run → discovery → baseline → 2 generations."""
 import json
+import os
 import shutil
 import sys
+import tempfile
 import time
 from pathlib import Path
 
-sys.path.insert(0, "/home/z/my-project")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+_scratch = tempfile.TemporaryDirectory(prefix="evolve-smoke-")
+os.environ["EVOLVE_DATA_DIR"] = _scratch.name
 
 from backend.evolve import db, repo_analysis
 from backend.evolve.config import WORKSPACES_DIR
@@ -51,6 +55,8 @@ print("status:", run["status"], "| phase:", run["phase"], "| outcome:", run["out
 print("counters:", run["counters_json"])
 
 variants = db.variants_for_run(RUN_ID)
+if run["status"] != "completed" or not any(v["status"] == "verified" for v in variants):
+    raise SystemExit("Smoke run did not complete with any verified candidates")
 print(f"\nvariants: {len(variants)}")
 for v in variants:
     print(f"  g{v['generation']} [{v['island']:<14}] {v['target']:<22} {v['strategy']:<42} "

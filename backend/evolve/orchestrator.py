@@ -38,7 +38,7 @@ def spawn_worker(run_id: str) -> int:
     node = shutil.which("node")
     if not node:
         raise RuntimeError("Node.js is required for the Omega workflow")
-    env = {k: os.environ[k] for k in ("PATH", "HOME", "LANG", "LC_ALL", "SYSTEMROOT") if k in os.environ}
+    env = {k: os.environ[k] for k in ("PATH", "HOME", "LANG", "LC_ALL", "SYSTEMROOT", "EVOLVE_DATA_DIR") if k in os.environ}
     env["PYTHONPATH"] = str(PROJECT_ROOT)
     env["EVOLVE_PYTHON"] = _python()
     proc = subprocess.Popen(

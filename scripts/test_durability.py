@@ -1,9 +1,13 @@
 """Orchestrator durability test: start → pause → resume → SIGKILL → recovery → complete."""
 import sys
+import os
+import tempfile
 import time
 from pathlib import Path
 
-sys.path.insert(0, "/home/z/my-project")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+_scratch = tempfile.TemporaryDirectory(prefix="evolve-durability-")
+os.environ["EVOLVE_DATA_DIR"] = _scratch.name
 
 from backend.evolve import db, orchestrator, repo_analysis
 from backend.evolve.config import WORKSPACES_DIR

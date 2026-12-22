@@ -6,7 +6,7 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 BACKEND_DIR = PROJECT_ROOT / "backend"
-DATA_DIR = BACKEND_DIR / "data"
+DATA_DIR = Path(os.environ.get("EVOLVE_DATA_DIR", str(BACKEND_DIR / "data"))).resolve()
 WORKSPACES_DIR = DATA_DIR / "workspaces"
 PATCHES_DIR = DATA_DIR / "patches"
 DEMO_REPOS_DIR = PROJECT_ROOT / "demo-repositories"

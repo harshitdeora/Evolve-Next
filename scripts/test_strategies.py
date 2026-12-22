@@ -4,12 +4,13 @@ import json
 import sys
 from pathlib import Path
 
-sys.path.insert(0, "/home/z/my-project")
-sys.path.insert(0, "/home/z/my-project/demo-repositories/dataforge")
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "demo-repositories/dataforge"))
 
 from backend.evolve.strategies import all_strategies, function_complexity  # noqa: E402
 
-REPO = Path("/home/z/my-project/demo-repositories/dataforge")
+REPO = ROOT / "demo-repositories/dataforge"
 
 # locate module for each target function
 import ast
