@@ -52,6 +52,7 @@ async function github(repo, path) {
   return JSON.parse(Buffer.concat(chunks).toString());
 }
 function repository(url) {
+  if (typeof url === 'string') url = url.trim();
   check(
     typeof url === 'string' && /^https:\/\/github\.com\/[\w-]{1,50}\/[\w.-]{1,100}\/?$/.test(url),
     'Enter a GitHub repository URL without a branch or file path.',
