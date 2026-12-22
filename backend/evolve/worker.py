@@ -390,7 +390,7 @@ class Worker:
             db.update_run(self.run_id, phase="reporting")
             self.emit("Reporter", "phase", {"phase": "final selection + report"})
             outcome = self._finalise(targets, baseline, wl_calls, stopped_early)
-            db.update_run(self.run_id, status="completed", outcome=outcome,
+            db.update_run(self.run_id, status="stopped" if stopped_early else "completed", outcome=outcome,
                           finished_at=now(), phase="completed",
                           worker_pid=None)
             self.emit("Reporter", "run_completed", {"outcome": outcome})

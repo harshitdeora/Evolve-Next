@@ -1,0 +1,13 @@
+.git
+**/node_modules
+**/.next
+**/.next-product
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/.env
+**/.env.*
+backend/data
+trusted-engine
+*.log
+**/*.log

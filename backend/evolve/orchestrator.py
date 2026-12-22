@@ -11,6 +11,7 @@ Runs inside the FastAPI process. Responsibilities:
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -28,6 +29,7 @@ WATCHDOG_INTERVAL_S = 8
 
 _lock = threading.Lock()
 _procs: dict[str, subprocess.Popen] = {}
+_restarts: dict[str, list[float]] = {}
 
 
 def _python() -> str:
@@ -35,6 +37,8 @@ def _python() -> str:
 
 
 def spawn_worker(run_id: str) -> int:
+    if not isinstance(run_id, str) or not re.fullmatch(r"run_[0-9a-f]{12}", run_id):
+        raise ValueError("Invalid run ID")
     node = shutil.which("node")
     if not node:
         raise RuntimeError("Node.js is required for the Omega workflow")
@@ -59,10 +63,16 @@ def start_run(run_id: str) -> int:
     if run["status"] == "running":
         return run["worker_pid"] or 0
     with _lock:
+        _restarts.pop(run_id, None)
         db.update_run(run_id, status="running", error=None)
         db.emit_event(run_id, "System", "run_started",
                       {"message": "evolution run started (durable worker spawned)"})
-        return spawn_worker(run_id)
+        try:
+            return spawn_worker(run_id)
+        except Exception as exc:
+            db.update_run(run_id, status="failed", error="Could not start Omega worker")
+            db.emit_event(run_id, "System", "worker_start_failed", {"error": type(exc).__name__})
+            raise
 
 
 def stop_run(run_id: str, graceful: bool = True) -> bool:
@@ -183,6 +193,19 @@ def watchdog_loop(stop_flag: threading.Event) -> None:
                     stale = age > STALE_HEARTBEAT_S
                 dead = not _worker_alive(run["id"], pid)
                 if dead or stale:
+                    now = time.monotonic()
+                    recent = [t for t in _restarts.get(run["id"], []) if now - t < 60]
+                    if len(recent) >= 3:
+                        old = _procs.pop(run["id"], None)
+                        if old and old.poll() is None:
+                            if os.name == "posix":
+                                os.killpg(old.pid, signal.SIGKILL)
+                            else:
+                                old.kill()
+                        db.update_run(run["id"], status="failed", error="Worker failed repeatedly; inspect the service setup")
+                        db.emit_event(run["id"], "System", "recovery_exhausted", {"attempts": len(recent)})
+                        continue
+                    _restarts[run["id"]] = [*recent, now]
                     old = _procs.pop(run["id"], None)
                     if old and old.poll() is None:
                         if os.name == "posix":
@@ -196,7 +219,13 @@ def watchdog_loop(stop_flag: threading.Event) -> None:
                                    f"{'terminated unexpectedly' if dead else 'heartbeat stale'} "
                                    f"— recovering from durable checkpoint",
                         "pid": pid})
-                    spawn_worker(run["id"])
+                    try:
+                        spawn_worker(run["id"])
+                    except Exception as exc:
+                        db.update_run(run["id"], status="failed", worker_pid=None,
+                                      error="Could not restart Omega worker")
+                        db.emit_event(run["id"], "System", "worker_start_failed",
+                                      {"error": type(exc).__name__})
         except Exception:
             pass
         stop_flag.wait(WATCHDOG_INTERVAL_S)

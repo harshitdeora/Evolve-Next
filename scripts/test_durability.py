@@ -14,7 +14,7 @@ from backend.evolve.config import WORKSPACES_DIR
 import shutil
 
 db.init_db()
-RUN_ID = "run_durability1"
+RUN_ID = "run_000000000001"
 with db.conn() as c:
     for t in ["events", "targets", "variants", "verification", "counterexamples",
               "universes", "strategies", "workload_results", "checkpoints",

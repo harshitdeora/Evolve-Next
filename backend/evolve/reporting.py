@@ -112,9 +112,8 @@ def build_report(run_id: str, run: dict, config: dict, stopped_early: bool
                  ) -> tuple[str, dict]:
     m = collect_run_metrics(run_id)
     outcome = ("incomplete" if stopped_early
-               else ("improvement_verified" if m["counts"]["selected"]
-                     else ("no_valid_improvement" if m["counts"]["verified"]
-                           else "no_valid_improvement")))
+               else "improvement_verified" if m["counts"]["selected"]
+               else "no_valid_improvement")
     if run["status"] == "failed":
         outcome = "failed"
 

@@ -11,8 +11,8 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends \
     git curl && rm -rf /var/lib/apt/lists/*
 
-COPY backend/requirements.txt /app/backend/requirements.txt
-RUN pip3 install --no-cache-dir -r /app/backend/requirements.txt
+COPY backend/requirements-linux.lock /app/backend/requirements-linux.lock
+RUN pip3 install --no-cache-dir --only-binary=:all: --require-hashes -r /app/backend/requirements-linux.lock
 
 COPY backend/ /app/backend/
 COPY demo-repositories/ /app/demo-repositories/

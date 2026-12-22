@@ -1,7 +1,7 @@
 "use client";
 // Live Command Center — real-time metrics from the durable worker, SSE agent
 // activity, run controls (pause/resume/stop/crash test), fitness chart.
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import {
@@ -32,12 +32,12 @@ export default function DashboardPage() {
   const [candidates, setCandidates] = useState<CandidateSummary[]>([]);
 
   // light candidates poll for the fitness chart
-  useMemo(() => {
+  useEffect(() => {
     if (!runId) return;
     let stop = false;
     const load = () =>
       api.candidates(runId).then((c) => !stop && setCandidates(c)).catch(() => {});
-    load();
+    void load();
     const t = setInterval(load, 3000);
     return () => {
       stop = true;
@@ -376,10 +376,7 @@ function FitnessFromCandidates({
     return <EmptyState title="Fitness data appears as generations complete" hint="Each generation's best verified median time is plotted here." />;
   }
   const base = Math.min(...Object.values(baseline ?? {}).map((b) => b.median_ms).filter(Boolean), Infinity);
-  const data = [
-    ...(gens.length ? [] : []),
-    ...gens.map((g) => ({ gen: `g${g}`, best_ms: byGen.get(g) ?? 0 })),
-  ];
+  const data = gens.map((g) => ({ gen: `g${g}`, best_ms: byGen.get(g) ?? 0 }));
   if (data.length === 0) {
     return <EmptyState title="Fitness data appears as generations complete" />;
   }

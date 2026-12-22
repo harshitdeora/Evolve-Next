@@ -14,7 +14,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip3 install -r backend/requirements.txt
+      - run: pip3 install --only-binary=:all: --require-hashes -r backend/requirements-linux.lock
       - name: Demo repository contract suite
         run: |
           cd demo-repositories/dataforge
@@ -23,6 +23,7 @@ jobs:
         run: |
           python3 -m unittest discover -s scripts -p test_repository_inputs.py
           python3 -m unittest discover -s scripts -p test_event_polling.py
+          python3 -m unittest discover -s scripts -p test_worker_identity.py
       - name: Engine smoke test (real evolution run)
         run: python3 scripts/smoke_engine.py
 
@@ -34,8 +35,8 @@ jobs:
         with:
           node-version: 22
       - run: npm ci --ignore-scripts --no-audit --no-fund
-      - run: npx tsc --noEmit
-      - run: npx next build
+      - run: ./node_modules/.bin/tsc --noEmit
+      - run: npm run build
       - name: Restricted lab tests
         run: |
           npm ci --ignore-scripts --prefix trusted-engine/apps/orchestrator
@@ -52,7 +53,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip3 install pytest pytest-cov && pip3 install -r backend/requirements.txt
+      - run: pip3 install --only-binary=:all: --require-hashes -r backend/requirements-linux.lock
       - name: Generate coverage
         run: |
           cd demo-repositories/dataforge
