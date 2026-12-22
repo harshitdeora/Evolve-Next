@@ -1,0 +1,3 @@
+"""EVOLVE — Autonomous Software Evolution Engine (backend package)."""
+
+__version__ = "1.0.0"

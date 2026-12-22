@@ -1,0 +1,35 @@
+services:
+  evolve-backend:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.backend
+    container_name: evolve-backend
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    env_file:
+      - ../.env
+    volumes:
+      - evolve-data:/app/backend/data      # durable evidence + checkpoints
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://127.0.0.1:8000/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  evolve-frontend:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.frontend
+    container_name: evolve-frontend
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      EVOLVE_API_URL: http://evolve-backend:8000
+    depends_on:
+      evolve-backend:
+        condition: service_healthy
+
+volumes:
+  evolve-data:

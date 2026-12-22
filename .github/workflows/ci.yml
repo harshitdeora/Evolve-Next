@@ -1,0 +1,58 @@
+name: EVOLVE CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip3 install -r backend/requirements.txt
+      - name: Demo repository contract suite
+        run: |
+          cd demo-repositories/dataforge
+          python3 -m pytest tests/ -q
+      - name: Engine smoke test (real evolution run)
+        run: python3 scripts/smoke_engine.py
+
+  frontend-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npx tsc --noEmit
+      - run: npx next build
+
+  sonarcloud:
+    runs-on: ubuntu-latest
+    # Quality gate — free plan, Vortex unavailable: standard SonarCloud scan only.
+    # Analysis runs here (CI-based) to avoid conflicting with any local analysis.
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip3 install pytest pytest-cov && pip3 install -r backend/requirements.txt
+      - name: Generate coverage
+        run: |
+          cd demo-repositories/dataforge
+          python3 -m pytest tests/ -q || true
+      - uses: SonarSource/sonarcloud-github-action@master
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        with:
+          args: >
+            -Dsonar.organization=harshitdeora
+            -Dsonar.projectKey=harshitdeora_Evolve

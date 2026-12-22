@@ -1,0 +1,6 @@
+fastapi>=0.115
+uvicorn[standard]>=0.32
+z3-solver>=4.13
+hypothesis>=6.115
+pytest>=8.3
+pydantic>=2.9
